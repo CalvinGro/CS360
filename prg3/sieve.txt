@@ -1,0 +1,55 @@
+Sieve of Eratothenes
+CS 360
+11/23/26
+Calvin Gross
+
+                                                    --- Key Design Aspects ---
+
+    1. I used 1 display thread and a user selected number of worker threads.
+
+    2. I used a mutex to to allow only one thread to select the next thread it will process at a time.
+
+    3. I implemented two atomic data structures. One as the search space, which prevented any bytes from
+        being written to at the same time causing race conditions. The other was the list of indices, which
+        prevented undefined behavior in the case of a index being accessed and modified at the same time.
+
+    4. I took a few steps to make the sieve process more efficient. One, for any prime p any of its multiples
+        below p^2 must be a multiple of some prime below it, thus they need not be rechecked. Additionally, The  
+        step size I am taking is 2 * p to avoid all the even multiples of the prime which do not need to be checked.
+
+
+
+                                                    --- Analysis of Performance ---
+
+                                             (My computer - 8 cores, 16 logical processors)
+
+                                           Comparison of Run-times based of number of threads 
+                                         ------------------------------------------------------
+        |  1 Thread   |  2 Threads  |  3 Threads  |  4 Threads  |  5 Threads  |  8 Threads  |  12 Threads |  16 Threads |  20 Threads |
+        -------------------------------------------------------------------------------------------------------------------------------
+        | 0.006203452 | 0.015831548 | 0.015695132 | 0.017848191 | 0.014525066 | 0.013587436 | 0.010537469 | 0.009842104 | 0.010886290 |
+        | 0.006400073 | 0.015929567 | 0.012105466 | 0.014595255 | 0.016357178 | 0.013751881 | 0.010367225 | 0.010300852 | 0.010421894 |
+        | 0.005898563 | 0.015793083 | 0.016253075 | 0.014679496 | 0.012720528 | 0.012815845 | 0.010441189 | 0.009945143 | 0.010457166 |
+        | 0.006128418 | 0.016665210 | 0.016185700 | 0.013717016 | 0.013674865 | 0.011607776 | 0.009531767 | 0.010814258 | 0.010853235 |
+        | 0.005898901 | 0.016006269 | 0.019450240 | 0.014732302 | 0.014582072 | 0.014430850 | 0.010394968 | 0.010558971 | 0.010169734 |
+        | 0.005993057 | 0.016463265 | 0.016399018 | 0.014713108 | 0.013937099 | 0.013531795 | 0.010630284 | 0.010479118 | 0.010153943 |
+        | 0.004630691 | 0.015970702 | 0.016102198 | 0.014951870 | 0.013435137 | 0.014326035 | 0.008868024 | 0.010336986 | 0.009966431 |
+        | 0.005984338 | 0.015352822 | 0.015885758 | 0.014905661 | 0.014155218 | 0.012583449 | 0.010207335 | 0.009818392 | 0.010492647 |
+
+        What about all primes under 500,000,000?
+        -----------------------------------------
+            1 Thread Run-time = 6.588950412
+            14 Thread Run-time = 9.902603594
+        
+        Why is 1 thread significantly faster than multiple threads? 
+            This implementation and must likly just the problem in general is not well suited for multi-threading.
+            It requires substaintial race-condition management causing a lot of overhead compared to the minimal 
+            speedup provided. 
+
+        Why is the speed up minimal?
+            The speed up only provides aid in processing primes through sieving the search space. However, it adds 
+            a lot of overhead in managing prime assigment and preventing modification of the same byte in the search 
+            space at the same time. These require mutexes and atomic data structures, which often times block other 
+            threads by making them wait till one thread reliquishes control of the mutex lock or search space byte.
+
+
