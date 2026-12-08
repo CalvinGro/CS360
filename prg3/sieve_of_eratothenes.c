@@ -12,7 +12,7 @@
 #include <stdatomic.h>
 
 #define MAX_THREAD_COUNT 32
-#define PRIME_CEILING 500000000
+#define PRIME_CEILING 500000
 
 // set actual search space size based off PRIME_CEILING mod 8
 #define BYTE_COUNT ((PRIME_CEILING / 8) + (PRIME_CEILING % 8 != 0))
@@ -54,7 +54,7 @@ int main(void) {
     printf("Please enter the number of threads to use: ");
     scanf("%d", &thread_count);
 
-    return sieve_of_eratothenes(thread_count, false);
+    return sieve_of_eratothenes(thread_count, true);
 }
 
 
@@ -145,12 +145,18 @@ void *display_worker(void *args) {
     struct DisplayArgs *sieve_args = args;
     atomic_uchar *search_space = sieve_args->search_space;
     bool verbose = sieve_args->verbose;
+    uint8_t newline_counter = 0;
 
     if (verbose) printf("\nPrinting primes under 1000:\n");
     for (uint64_t display_index = 2; display_index <= 1000; display_index++) {
         // is current display index prime
+        if (newline_counter >= 12) {
+            printf("\n");
+            newline_counter = 0;
+        }
         if (!get_value(search_space, display_index) && verbose) {
-            printf("%" PRIu64 "\n", display_index);
+            printf("%" PRIu64 " ", display_index);
+            newline_counter++;
         }
     }
 
@@ -172,7 +178,7 @@ void *seive_worker(void *args) {
     bool verbose = sieve_args->verbose;
 
     
-    if (verbose) printf("\nSieve Worker Thread %" PRIu16 " started successfully.\n", thread_index);
+    if (verbose) printf("\nSieve Worker Thread %" PRIu16 " started successfully.\n", thread_index+1);
 
     while (true) {
         uint64_t cur_thread_prime = 0;
@@ -216,7 +222,7 @@ void *seive_worker(void *args) {
 
         // sieve thread display requirement
         if (cur_thread_prime < 1000) {
-            if (verbose) printf("Thread %" PRIu16 " processing prime number %" PRIu64 "\n", thread_index, cur_thread_prime);
+            if (verbose) printf("Thread %" PRIu16 " processing prime number %" PRIu64 ".\n", thread_index+1, cur_thread_prime);
         }
 
         // only check odds if not currently 2 (so start at the first odd)
